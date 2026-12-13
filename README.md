@@ -6,6 +6,17 @@
 - 公開URL：https://quest.kotsukotsu-clinic.com/
 - このリポジトリがゲームの**正本（いちばん新しい完成版）**です。Claude などの作業環境が使えなくなっても、このリポジトリと公開サイトはそのまま残り、動き続けます。
 
+## 公開中のリニューアル版
+
+- GitHub Pages は main の docs/ を公開。DNS と docs/CNAME は変更しない。
+- docs/index.html はゲーム本体。画像と CSS は docs/quest-releases/9524a6505773/ に配置。起動用アイコンとマニフェストは従来のパスを維持。
+- 次回の更新は新しい12桁の16進数のリリースIDを使い、素材の配置先とHTMLの参照先、更新チェックの current、docs/quest-version.json の version を同じコミットで更新。古い画面からの参照に備えて以前の素材を残す。
+- 確認は python3 -m http.server 8000 --directory docs で起動。リロード時に最新版を確認し、操作中の強制遷移を避ける。
+- 新版の保存先は kotsukotsu_quest_renewal_v1。旧版の記録は別に保持し、自動変換しない。
+- 移行前のバックアップは backup/pre-renewal-5aa35ef。切り戻す場合は移行コミットを revert する。
+
+<details><summary>旧版の資料（以下は移行前の操作説明です）</summary>
+
 ## ゲーム本体（`docs/` フォルダ）
 
 | ファイル | 中身 |
@@ -123,5 +134,7 @@ node tools/playthrough-test.js 390 844 check noshots
 - 十字キー：タップで1マス、長押し（0.3秒以上）で歩き続ける。キーボードは矢印・WASD
 - Aボタン：話す・調べる・次へ（Enter・Space・Z）
 - メニュー：あらすじ、次の目的、仲間、持ち物、音、タイトルへ
+
+</details>
 
 </details>
