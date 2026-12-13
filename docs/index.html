@@ -23,7 +23,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script>
 (() => {
-  const current = '202612131725';
+  const current = '202612131808';
   const url = new URL(location.href);
   if (url.searchParams.has('questBuild')) {
     url.searchParams.delete('questBuild');
@@ -4628,6 +4628,70 @@ const visitFigures={
  doctorB:[506,146,486,796,[[294,293],[400,271]]],
  haru:[1050,162,486,776]
 };
+// Keep all interview figures on a single pixel grid. The original bed is 231px tall.
+const visitDensity=5;
+const visitCache=new Map();
+function drawVisitSprite(ctx,id,atlas,crop,cx,base,height,standing=false){
+ const [sx,sy,sw,sh,eyes]=crop;
+ const h=Math.round(height*visitDensity),w=Math.round(h*sw/sh);
+ const key=id+':'+h;
+ let pose=visitCache.get(key);
+ if(!pose){
+  pose=hqCanvas(w,h);
+  const target=pose.getContext('2d');
+  target.imageSmoothingQuality='high';
+  if(standing){
+   // Expand only dark ink before sampling, including the optional glasses.
+   const layer=hqCanvas(w*3,h*3),pen=layer.getContext('2d');
+   pen.scale(layer.width/sw,layer.height/sh);
+   pen.imageSmoothingQuality='high';
+   pen.drawImage(atlas,sx,sy,sw,sh,0,0,sw,sh);
+   if(glassesAvatars[id]&&eyes)paintFrames(pen,eyes,93,90,9);
+   pen.resetTransform();
+   const frame=pen.getImageData(0,0,layer.width,layer.height);
+   const dst=frame.data,src=dst.slice(),row=layer.width*4;
+   const neighbors=[-row,row,-4,4,-row-4,row-4,-row+4,row+4];
+   for(let i=row+4;i<src.length-row-4;i+=4){
+    let best=i;
+    for(const delta of neighbors){
+     const j=i+delta;
+     if(src[j+3]>185 && src[j+1]<58 && (src[best+3]<185||src[j+1]<src[best+1]))best=j;
+    }
+    if(best!==i){
+     for(let c=0;c<3;c++)dst[i+c]=src[best+c];
+     dst[i+3]=Math.max(src[i+3],src[best+3]);
+    }
+   }
+   // Area sampling avoids browser-specific differences at large reductions.
+   const small=target.createImageData(w,h);
+   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    let a=0,r=0,g=0,b=0;
+    for(let dy=0;dy<3;dy++)for(let dx=0;dx<3;dx++){
+     const k=(3*y+dy)*row+(3*x+dx)*4,alpha=dst[k+3];
+     a+=alpha;r+=dst[k]*alpha;g+=dst[k+1]*alpha;b+=dst[k+2]*alpha;
+    }
+    const index=(y*w+x)*4;
+    if(a){
+     small.data[index]=r/a;small.data[index+1]=g/a;
+     small.data[index+2]=b/a;small.data[index+3]=a/9;
+    }
+   }
+   target.putImageData(small,0,0);
+  }else target.drawImage(atlas,sx,sy,sw,sh,0,0,w,h);
+  const frame=target.getImageData(0,0,w,h),rgba=frame.data;
+  for(let i=0;i<rgba.length;i+=4){
+   for(let c=0;c<3;c++)rgba[i+c]=Math.round(rgba[i+c]*31/255)*255/31;
+  }
+  target.putImageData(frame,0,0);
+  if(visitCache.size>=24)visitCache.clear();
+  visitCache.set(key,pose);
+ }
+ ctx.save();
+ ctx.imageSmoothingEnabled=true;
+ ctx.imageSmoothingQuality='low';
+ ctx.drawImage(pose,Math.round(cx*visitDensity-w/2)/visitDensity,(Math.round(base*visitDensity)-h)/visitDensity,w/visitDensity,h/visitDensity);
+ ctx.restore();
+}
 const interviewPoses=new Map();
 function interviewPose(id,direction){
  const key=id+'-'+direction;
@@ -4656,22 +4720,17 @@ function interviewPose(id,direction){
 function interviewActor(context,id,direction,center,baseline,scale,talking,time){
  context.fillStyle='#75584442';
  context.beginPath();context.ellipse(center,baseline,7*scale,1.45*scale,0,0,Math.PI*2);context.fill();
+ const sprite=visitFigures[glassesAvatars[id]||id];
+ const foot=baseline-(talking&&Math.sin(time/210)>.60?.4:0);
+ if(sprite&&artReady(visitFiguresImage)){
+  drawVisitSprite(context,id,visitFiguresImage,sprite,center,foot,24*scale,true);
+  return;
+ }
  context.save();
- context.translate(center,baseline-(talking&&Math.sin(time/210)>.60?.4:0));
+ context.translate(center,foot);
  context.scale(scale,scale);
  context.imageSmoothingEnabled=true;
  context.imageSmoothingQuality='high';
- const sprite=visitFigures[glassesAvatars[id]||id];
- if(sprite&&artReady(visitFiguresImage)){
-  const [x,y,width,height,eyes]=sprite;
-  const ratio=24/height;
-  context.translate(-width*ratio/2,-24);
-  context.scale(ratio,ratio);
-  context.drawImage(visitFiguresImage,x,y,width,height,0,0,width,height);
-  if(glassesAvatars[id]&&eyes)paintFrames(context,eyes,93,90,10);
-  context.restore();
-  return;
- }
  const pose=interviewPose(id,direction);
  if(pose)context.drawImage(pose,-12,-26,24,26);
  else{
@@ -4709,11 +4768,7 @@ function interviewBed(context,patient,baseline,scale){
    context.ellipse(x+width*fx,y+height*fy,2.4*scale,.85*scale,-.08,0,Math.PI*2);
    context.fill();
   }
-  context.save();
-  context.imageSmoothingEnabled=true;
-  context.imageSmoothingQuality='high';
-  context.drawImage(art.atlas,sx,sy,sw,sh,x,y,width,height);
-  context.restore();
+  drawVisitSprite(context,patient,art.atlas,art.crop,center,baseline,height);
   return;
  }
  // A compact placeholder while the illustration loads.
