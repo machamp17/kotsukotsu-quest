@@ -23,7 +23,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script>
 (() => {
-  const current = '202612141230';
+  const current = '202612141505';
   const url = new URL(location.href);
   if (url.searchParams.has('questBuild')) {
     url.searchParams.delete('questBuild');
@@ -492,6 +492,10 @@ p, h1, h2, ol, ul { margin: 0; }
 .is-chapter .card { text-align: center; align-items: center; gap: 12px; }
 .chapter-title { font-size: 26px; color: var(--sun); }
 .chapter-sub { font-size: 16px; }
+.is-chapter .chapter-sub, .is-chapter .chapter-foot, .roll-story p {
+ max-width: 100%; white-space: pre-line; line-break: strict; text-wrap: balance;
+}
+.is-chapter .card { max-height: 100%; overflow-y: auto; }
 .chapter-foot { font-size: 14px; line-height: 1.6; color: var(--teal-light); }
 .chapter-brand { margin-top: 4px; padding: 4px 10px; border-radius: 4px; background: var(--paper); color: var(--teal-deep); font-size: 14px; }
 .howto { display: flex; flex-direction: column; gap: 10px; font-size: 15px; line-height: 1.6; }
@@ -1593,7 +1597,7 @@ walk=id=>(x,k)=>showEndingCast(x,id,k),
 foe=id=>(x,k)=>showEndingEnemy(x,id,k),
 lines=(p,arr)=>arr.forEach(l=>{l===""?p.appendChild(el("div","roll-gap")):Array.isArray(l)?p.appendChild(el("p",l[1],l[0])):p.appendChild(el("p","",l))}),
 head=(p,en,ja)=>{en&&p.appendChild(el("p","roll-en",en)),p.appendChild(el("h2","roll-h",ja))};
-let s1=sec("roll-story");lines(s1,["こうして、孤独の魔王コリツは、夜明けの光の中に静かにほどけていった。","","困ったときに、声が届く。","気づいた変化が、すぐに伝わる。","",["そして町に、平和な日々が戻ってきた。","is-big is-first"]]);
+let s1=sec("roll-story");lines(s1,["こうして、孤独の魔王コリツは、夜明けの光の中に静かにほどけていった。","","困ったときに、声が届く。","気づいた変化が、すぐに伝わる。","",["そして町に、\n平和な日々が戻ってきた。","is-big is-first"]]);
 let s2=sec("roll-cast-sec");head(s2,"","キャスト"),s2.appendChild(el("p","roll-sub","主人公")),cast(s2,"訪問診療医",`${nm}先生`,walk(av)),s2.appendChild(el("p","roll-sub","仲間たち")),["careManager","nurse","pharmacist","liaison"].forEach(id=>cast(s2,`「${ee[id].ability}」`,ee[id].name,walk(id))),s2.appendChild(el("p","roll-sub","町のみなさん")),[["ume","第1章"],["tanaka","第2章"],["tanakaWife","第2章"],["haru","第3章"],["kimura","第4章"],["kimuraDaughter","第4章"],["storeStaff",""],["elder",""],["neighbor",""],["massage",""],["mr",""],["labRep",""],["cat",""]].forEach(([id,ch])=>cast(s2,ch,ye[id],walk(id))),s2.appendChild(el("p","roll-sub","町で出会ったものたち")),cast(s2,"","しんぱいチュー",foe("moya"),"いまは、ウメさんの家のそばでときどき深呼吸をしている。",!0),cast(s2,"","みおとしコウモリ",foe("bat"),"小さな変化を見つけると、羽を広げて知らせてくれるようになった。",!0),cast(s2,"","つたわらん",foe("tsutawaran"),"大事な書類が相手に届いたか、返事をもらうまで見届けるようになった。",!0),cast(s2,"","孤独の魔王コリツ",(x,k)=>showEndingEnemy(x,"koritsu",k),"支えてくれたみんなにお礼を伝え、夜明けの光にほどけていった。",!0);
 s2.appendChild(el("p","roll-sub","鮨えん")),cast(s2,"鮨えん","大将たくや",walk("sushiChef"),"今日も、往診帰りのみんなをカウンターで待っている。"),cast(s2,"鮨えん","ひでちゃん",walk("sushiHelper"));
 let mc=kqmMetCount(fl),sm=sec("roll-mascots");head(sm,"","こつこつクリニックの先生たち"),sm.appendChild(el("p","roll-count",mc>=KQM_ORDER.length?`出会えた先生　${mc} / ${KQM_ORDER.length}　全員集合！`:`出会えた先生　${mc} / ${KQM_ORDER.length}`)),KQM_ORDER.forEach(k=>{let met=!!fl["met_"+k];cast(sm,met?KQM[k].organ:"？",met?KQM[k].name:"？？？先生",met?walk(k):(x=>x.drawImage(kqmSilhouette(k),0,0,32,48)),met?KQM_NOTE[k]:"まだ町のどこかにいるらしい。")});
@@ -2256,7 +2260,12 @@ async function hqVisitConversation(shell,id){
 const hqMini=vt.prototype.minigame;
 vt.prototype.minigame=async function(id){await hqVisitConversation(this,id);return hqMini.call(this,id)};
 const hqChapter=vt.prototype.chapterCard;
-vt.prototype.chapterCard=async function(title,sub,foot,value){const match=title.match(/第([1-4])章/),note=match?HQ_VISITS[Number(match[1])]:null;if(note){foot='この訪問で、暮らしも変わった。\n'+note.next+'\n\n'+(foot||'')}return hqChapter.call(this,title,sub,foot,value)};
+vt.prototype.chapterCard=async function(title,sub,foot,value){const match=title.match(/第([1-4])章/),note=match?HQ_VISITS[Number(match[1])]:null;if(note){
+ sub=sub.replace('患者さんと','患者さんと\n');
+ const next=note.next.replace(/[、。]/,mark=>mark+'\n');
+ const preview=(foot||'').replace('章「','章\n「');
+ foot='この訪問で、暮らしも変わった。\n'+next+'\n\n'+preview;
+}return hqChapter.call(this,title,sub,foot,value)};
 function hqNotebook(shell){renewPanel(shell,(box,close)=>{
  box.classList.add('visit-notebook');const heading=document.createElement('h2');heading.textContent='訪問診療ノート';box.append(heading);
  const intro=document.createElement('p');intro.className='notebook-intro';intro.textContent='病気を診る。その人の暮らしも、一緒に支える。';box.append(intro);
