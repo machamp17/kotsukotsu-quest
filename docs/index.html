@@ -23,7 +23,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script>
 (() => {
-  const current = '202612151015';
+  const current = '202612151100';
   const url = new URL(location.href);
   if (url.searchParams.has('questBuild')) {
     url.searchParams.delete('questBuild');
@@ -6183,17 +6183,27 @@ function celebrationCard(s){
  c.fillStyle='#ffe5ae';c.font='bold 7px "Noto Sans CJK JP",sans-serif';c.fillText('こつこつクエスト　×　鮨えん',90,15);
  c.imageSmoothingEnabled=false;
  if(artReady(sushiRoom))c.drawImage(sushiRoomWithSeats(),7,22,166,94);
- const actor=(id,x,y,k=1)=>{
-  c.save();c.translate(x,y);c.scale(k,k);hqDrawCharacter({map:we.town},c,id,'down',0,-8,0);c.restore();
- };
- // Keep the original countertop visible in front of both chefs.
- c.save();c.beginPath();c.rect(7,22,166,56);c.clip();
- actor('sushiChef',65,61,1.45);actor('sushiHelper',115,61,1.45);
- c.restore();
+ // One shared 2-output-pixel grid for the seven people in the photograph.
+ const people=hqCanvas(540,480),p=people.getContext('2d');
+ p.scale(3,3);
+ p.imageSmoothingEnabled=true;
+ p.imageSmoothingQuality='high';
+ // Follow the rear edge of the counter, tray and bowl in the 420 × 378 room.
+ p.save();p.beginPath();
+ for(const [x,y] of [[0,0],[420,0],[420,248],[290,248],[290,242],[285,237],[276,235],[263,235],[254,237],[250,242],[250,248],[244,248],[244,234],[166,234],[160,248],[0,248]]){
+  p.lineTo(7+x*166/420,22+y*94/378);
+ }
+ p.closePath();p.clip();
+ for(const [id,x] of [['sushiChef',65],['sushiHelper',115]]){
+  p.save();p.translate(x,75);p.scale(1.45,1.45);
+  springCharacter(p,id,'down',0,-8,0);p.restore();
+ }
+ p.restore();
  ['careManager','nurse',s.avatar,'pharmacist','liaison'].forEach((id,i)=>{
-  const x=23.6+i*33.2;
-  actor(id,x,97,1.23);
+  const x=Math.round((23.6+i*33.2)*3)/3;
+  p.drawImage(portraitArt(id),x-37/3,253/3,74/3,74/3);
  });
+ c.drawImage(people,0,0,180,160);
  c.fillStyle='#a96137';c.fillRect(7,108,166,16);
  c.fillStyle='#ebac6a';c.fillRect(7,109,166,14);
  c.fillStyle='#ffd394';c.fillRect(7,109,166,1);
