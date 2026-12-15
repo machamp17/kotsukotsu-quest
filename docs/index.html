@@ -23,7 +23,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script>
 (() => {
-  const current = '202612151100';
+  const current = '202612151130';
   const url = new URL(location.href);
   if (url.searchParams.has('questBuild')) {
     url.searchParams.delete('questBuild');
@@ -6183,9 +6183,9 @@ function celebrationCard(s){
  c.fillStyle='#ffe5ae';c.font='bold 7px "Noto Sans CJK JP",sans-serif';c.fillText('こつこつクエスト　×　鮨えん',90,15);
  c.imageSmoothingEnabled=false;
  if(artReady(sushiRoom))c.drawImage(sushiRoomWithSeats(),7,22,166,94);
- // One shared 2-output-pixel grid for the seven people in the photograph.
- const people=hqCanvas(540,480),p=people.getContext('2d');
- p.scale(3,3);
+ // One shared 3-output-pixel grid for the seven people in the photograph.
+ const people=hqCanvas(360,320),p=people.getContext('2d');
+ p.scale(2,2);
  p.imageSmoothingEnabled=true;
  p.imageSmoothingQuality='high';
  // Follow the rear edge of the counter, tray and bowl in the 420 × 378 room.
@@ -6200,9 +6200,27 @@ function celebrationCard(s){
  }
  p.restore();
  ['careManager','nurse',s.avatar,'pharmacist','liaison'].forEach((id,i)=>{
-  const x=Math.round((23.6+i*33.2)*3)/3;
-  p.drawImage(portraitArt(id),x-37/3,253/3,74/3,74/3);
+  const x=Math.round((23.6+i*33.2)*2)/2;
+  const base=glassesAvatars[id]||id;
+  const source=castArtwork(base,'front')||{atlas:springAtlas,crop:SPRING_RECTS[base+'-front']};
+  if(!source.crop||!artReady(source.atlas)){p.drawImage(portraitArt(id),x-12,85,24,24);return}
+  const {atlas,crop}=base===id?source:withWalkingGlasses(source,base,'front');
+  const width=Math.round(64*crop[2]/crop[3])/2;
+  p.drawImage(atlas,...crop,Math.round(2*x-width)/2,84,width,32);
  });
+ // Tighten the soft edges of the small walking sprites only on this print.
+ p.resetTransform();
+ const strip=p.getImageData(0,167,360,50),pixels=strip.data,src=pixels.slice(),stride=strip.width*4;
+ for(let j=stride;j<src.length-stride;j+=4){
+  if(!src[j+3])continue;
+  for(let channel=0;channel<3;channel++){
+   const k=j+channel;
+   const avg=(src[k-4]+src[k+4]+src[k-stride]+src[k+stride])/4;
+   pixels[k]=Math.round((src[k]+1.1*(src[k]-avg))/8)*8;
+  }
+  pixels[j+3]=src[j+3]*1.5-64;
+ }
+ p.putImageData(strip,0,167);
  c.drawImage(people,0,0,180,160);
  c.fillStyle='#a96137';c.fillRect(7,108,166,16);
  c.fillStyle='#ebac6a';c.fillRect(7,109,166,14);
